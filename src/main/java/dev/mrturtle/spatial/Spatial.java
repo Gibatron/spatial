@@ -16,7 +16,6 @@ import net.minecraft.item.Items;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.Recipe;
-import net.minecraft.recipe.RecipeEntry;
 import net.minecraft.recipe.ShapedRecipe;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -68,9 +67,8 @@ public class Spatial implements ModInitializer {
 
 	private static void loadShapes(MinecraftServer server) {
 		shapes.clear();
-		for (RecipeEntry<?> entry : server.getRecipeManager().values()) {
-			Recipe<?> recipe = entry.value();
-			ItemStack output = recipe.getResult(server.getRegistryManager());
+		for (Recipe<?> recipe : server.getRecipeManager().values()) {
+			ItemStack output = recipe.getOutput(server.getRegistryManager());
 			InventoryShape shape = null;
 			if (recipe instanceof ShapedRecipe shapedRecipe) {
 				DefaultedList<Ingredient> ingredients = shapedRecipe.getIngredients();

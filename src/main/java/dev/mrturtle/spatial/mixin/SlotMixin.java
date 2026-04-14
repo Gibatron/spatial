@@ -3,17 +3,14 @@ package dev.mrturtle.spatial.mixin;
 import dev.mrturtle.spatial.Spatial;
 import dev.mrturtle.spatial.inventory.InventoryShape;
 import dev.mrturtle.spatial.other.SpatialUtil;
-import net.minecraft.block.entity.*;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.DoubleInventory;
-import net.minecraft.inventory.EnderChestInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -43,27 +40,6 @@ public abstract class SlotMixin {
 				return;
 		InventoryShape shape = Spatial.getShape(stack);
 		cir.setReturnValue(shape.canPlaceAt(inventory, index));
-	}
-
-	@Inject(method = "setStack(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;)V", at = @At("HEAD"))
-	public void setStack(ItemStack stack, ItemStack previousStack, CallbackInfo ci) {
-		if (previousStack.isEmpty())
-			return;
-		if (previousStack.hasNbt())
-			if (previousStack.getOrCreateNbt().getBoolean("isSpatialCopy"))
-				return;
-		if (SpatialUtil.isInvalidInventory(inventory))
-			return;
-		if (inventory instanceof PlayerInventory) {
-			// Don't run on mainhand or offhand
-			if (index == 4 || index == 40)
-				return;
-			// Don't run on armor slots
-			if (getMaxItemCount() == 1)
-				return;
-		}
-		InventoryShape shape = Spatial.getShape(previousStack);
-		shape.removeAt(inventory, index);
 	}
 
 	@Inject(method = "setStackNoCallbacks", at = @At("RETURN"))
@@ -110,6 +86,27 @@ public abstract class SlotMixin {
 		if (SpatialUtil.isInvalidInventory(inventory))
 			return;
 		cir.setReturnValue(ItemStack.EMPTY);
+	}
+
+	@Inject(method = "onTakeItem", at = @At("HEAD"))
+	public void onTakeStack(PlayerEntity player, ItemStack previousStack, CallbackInfo ci) {
+		if (previousStack.isEmpty())
+			return;
+		if (previousStack.hasNbt())
+			if (previousStack.getOrCreateNbt().getBoolean("isSpatialCopy"))
+				return;
+		if (SpatialUtil.isInvalidInventory(inventory))
+			return;
+		if (inventory instanceof PlayerInventory) {
+			// Don't run on mainhand or offhand
+			if (index == 4 || index == 40)
+				return;
+			// Don't run on armor slots
+			if (getMaxItemCount() == 1)
+				return;
+		}
+		InventoryShape shape = Spatial.getShape(previousStack);
+		shape.removeAt(inventory, index);
 	}
 
 	@Redirect(method = "canTakePartial", at = @At(value = "INVOKE", target = "Lnet/minecraft/screen/slot/Slot;canInsert(Lnet/minecraft/item/ItemStack;)Z"))
